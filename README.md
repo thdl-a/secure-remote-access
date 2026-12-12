@@ -68,7 +68,22 @@ sequenceDiagram
 5. Disables the default "Any source" SSH firewall rule and adds **SSH via Tailscale only**: TCP 22 from `100.64.0.0/10` and `fd7a:115c:a1e0::/48`, all profiles.
 6. Validates with `sshd -t`, then enables and starts the service.
 
-Before running, replace the `$pub` value in the script with your own public key and `AllowUsers` with your username.
+Before running, replace the `$pub` value in the script with your own public key. `AllowUsers` is set to the account running the script (`$sshUser = $env:USERNAME`); change that line if a different account should log in.
+
+## Restricting access to specific devices
+Reaching the tailnet is not enough on its own. `scripts/allowed-devices.ps1` narrows the firewall further so only a short list of trusted devices can connect:
+
+| Service | Port | Allowed from |
+|---|---|---|
+| SSH | 22 | Listed devices, over Tailscale only |
+| Remote Desktop | 3389 | Listed devices, over Tailscale or their LAN address |
+| File sharing (SMB) | 445 | Listed devices, over Tailscale or their LAN address |
+
+Why: a security review showed RDP and SMB were open to any address on the local network (the built-in rules default to "Any"). Scoping them to specific device addresses removes that exposure. SSH is narrowed from "any tailnet device" to the listed devices.
+
+- The device list is a private file, `scripts/devices.local.psd1`, which is git-ignored. Copy `scripts/devices.example.psd1` to create yours.
+- To add or remove a device, edit that file and re-run the script. Full steps, including SSH keys, DHCP reservations, recovery and undo, are in [ADDING-A-DEVICE.md](ADDING-A-DEVICE.md).
+- Limits: Windows Firewall accepts only IP addresses, so LAN access needs a DHCP reservation per device. A LAN address is not authentication, so prefer Tailscale when possible.
 
 ## Verification
 - `sshd` service Running / Automatic.
@@ -95,6 +110,7 @@ Other gotchas:
 - `Get-NetTCPConnection -State Listen` may not show port 22 even when `sshd` logs that it is listening. Trust the event log, or test with `ssh user@tailnet-ip`.
 
 ## Possible next steps
-- Tailscale ACLs to limit which devices can reach port 22.
+- Tailscale ACLs as a second layer, so the tailnet itself limits which devices can reach port 22.
+- Review stale devices in the Tailscale admin console and remove any you no longer use.
 - Tailscale SSH or MFA on the tailnet identity provider.
 - Alerting on failed `sshd` logins.

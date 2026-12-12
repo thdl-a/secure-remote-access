@@ -6,6 +6,7 @@ $ssh = 'C:\ProgramData\ssh'
 $cfg = "$ssh\sshd_config"
 $akf = "$ssh\administrators_authorized_keys"
 $pub = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGnO558ts2G9bwbtW3YGRaMW2t1QzBS91eO/4vVndHWm github'
+$sshUser = $env:USERNAME   # the only account allowed to log in over SSH; change if needed
 $backups = Join-Path $PSScriptRoot 'backups'
 New-Item -ItemType Directory -Force $backups | Out-Null
 
@@ -24,7 +25,7 @@ PubkeyAuthentication yes
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitEmptyPasswords no
-AllowUsers fhd
+AllowUsers $sshUser
 MaxAuthTries 3
 LoginGraceTime 30
 Subsystem sftp sftp-server.exe
