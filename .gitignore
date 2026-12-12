@@ -1,3 +1,4 @@
 backups/
 *.docx
 scripts/devices.local.psd1
+scripts/authorized_key.local.pub
